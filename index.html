@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2E7D32" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="お買い物" />
+  <title>お買い物ストック</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232E7D32'/%3E%3Cg fill='%23FFFFFF' transform='translate(88,96) scale(3.5)'%3E%3Cpath d='M24,78c-4.4,0 -8,3.6 -8,8s3.6,8 8,8 8,-3.6 8,-8 -3.6,-8 -8,-8zM64,78c-4.4,0 -8,3.6 -8,8s3.6,8 8,8 8,-3.6 8,-8 -3.6,-8 -8,-8zM24.7,64.8l0.1,-0.5 3.6,-6.5h29.8c3,0 5.6,-1.6 7,-4.1l15.4,-28 -6.9,-3.8 -15.5,27.9H32.1L15.1,14H2v8h8l14.4,30.4 -5.4,9.8c-0.6,1.1 -1,2.4 -1,3.8 0,4.4 3.6,8 8,8h48v-8H26c-0.6,0 -1,-0.4 -1,-1 0,-0.1 0,-0.2 -0.3,-0.2z'/%3E%3C/g%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-dark: #1b5e20;
+      --primary-container: #c8e6c9;
+      --on-primary-container: #0a3d11;
+      --bg: #f6f8f5;
+      --surface: #ffffff;
+      --surface-variant: #eef2ec;
+      --text: #1a1c19;
+      --text-muted: #555e53;
+      --border: #d5dcd2;
+      --danger: #c62828;
+      --cat-daily-bg: #e3f2fd;
+      --cat-daily-fg: #1565c0;
+      --cat-clean-bg: #e0f2f1;
+      --cat-clean-fg: #00695c;
+      --cat-kitchen-bg: #fff3e0;
+      --cat-kitchen-fg: #e65100;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --nav-height: 68px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #e9eee7;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.45;
+    }
+
+    button, input, textarea { font: inherit; color: inherit; }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 28px rgba(0, 0, 0, 0.08);
+    }
+
+    .tab-view {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .tab-view[hidden], .edit-overlay[hidden], .modal-backdrop[hidden], [hidden] {
+      display: none !important;
+    }
+
+    .top-bar {
+      background: var(--surface);
+      padding: calc(12px + var(--safe-top)) 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .top-bar-title-group { flex: 1; min-width: 0; }
+    .top-bar-title { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .top-bar-subtitle { margin: 2px 0 0; font-size: 0.82rem; color: var(--text-muted); }
+
+    .sticky-controls {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .clear-action-wrap { padding: 10px 16px 6px; }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px 16px 10px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+
+    .category-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .cat-tab {
+      height: 48px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      padding: 0 4px;
+    }
+
+    .cat-tab.active { color: var(--primary); font-weight: 700; }
+    .cat-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+    }
+
+    .scroll-content {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .catalog-scroll { padding-bottom: 92px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 2px;
+    }
+    .section-header:first-child { margin-top: 0; }
+
+    .section-icon-pill {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .section-title { font-size: 1rem; font-weight: 700; margin: 0; }
+    .section-count { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+    .purchased-divider { margin-top: 12px; color: var(--text-muted); }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .cart-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cart-card.purchased {
+      background: var(--surface-variant);
+      border-color: rgba(0, 0, 0, 0.08);
+      box-shadow: none;
+      opacity: 0.72;
+    }
+    .cart-card.purchased .product-name,
+    .cart-card.purchased .product-memo { text-decoration: line-through; }
+
+    .catalog-card { display: flex; flex-direction: column; gap: 10px; }
+    .catalog-card.in-cart { border-color: rgba(46, 125, 50, 0.55); border-width: 1.5px; }
+    .catalog-card-top { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+
+    .thumb-box {
+      width: 74px;
+      height: 74px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-svg { width: 34px; height: 34px; fill: currentColor; }
+
+    .cat-DAILY_NECESSITIES { background: var(--cat-daily-bg); color: var(--cat-daily-fg); }
+    .cat-CLEANING { background: var(--cat-clean-bg); color: var(--cat-clean-fg); }
+    .cat-KITCHEN { background: var(--cat-kitchen-bg); color: var(--cat-kitchen-fg); }
+
+    .product-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .catalog-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .edit-hint-icon { width: 18px; height: 18px; fill: var(--text-muted); opacity: 0.7; flex-shrink: 0; }
+
+    .category-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .category-badge svg, .chip svg, .section-icon-pill svg { width: 15px; height: 15px; fill: currentColor; }
+
+    .product-name { margin: 0; font-size: 1.03rem; font-weight: 700; word-break: break-word; }
+    .product-memo { margin: 0; font-size: 0.88rem; color: var(--text-muted); word-break: break-word; }
+
+    .check-target {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .large-checkbox { width: 26px; height: 26px; accent-color: var(--primary); cursor: pointer; }
+
+    .btn {
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-full { width: 100%; }
+    .btn-lg { min-height: 54px; font-size: 1rem; border-radius: 16px; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-tonal { background: var(--primary-container); color: var(--on-primary-container); }
+    .btn-outline { background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-ghost { background: transparent; color: var(--text-muted); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-danger-outline { background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger); }
+    .btn-svg { width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }
+
+    .fab {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      height: 56px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 18px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(46, 125, 50, 0.35);
+      cursor: pointer;
+      z-index: 5;
+    }
+    .fab-plus { font-size: 1.2rem; line-height: 1; }
+
+    .bottom-nav {
+      height: calc(var(--nav-height) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary); }
+
+    .nav-icon-wrap {
+      position: relative;
+      width: 56px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-item.active .nav-icon-wrap { background: var(--primary-container); }
+    .nav-svg { width: 22px; height: 22px; fill: currentColor; }
+
+    .nav-badge {
+      position: absolute;
+      top: -3px;
+      right: 6px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-label { font-size: 0.78rem; font-weight: 600; }
+    .nav-item.active .nav-label { font-weight: 700; }
+
+    .empty-state {
+      margin: auto 0;
+      padding: 36px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-icon { width: 64px; height: 64px; fill: var(--primary); opacity: 0.45; }
+    .empty-title { margin: 4px 0 0; font-size: 1.1rem; font-weight: 700; }
+    .empty-desc { margin: 0 0 8px; font-size: 0.9rem; color: var(--text-muted); }
+
+    .edit-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+    }
+    .edit-top-bar { padding-left: 8px; padding-right: 8px; }
+    .edit-top-bar .top-bar-title { flex: 1; }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn svg { width: 24px; height: 24px; fill: var(--text); }
+    .icon-btn-danger svg { fill: var(--danger); }
+
+    .edit-form {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px calc(32px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .form-section { display: flex; flex-direction: column; gap: 8px; }
+    .section-label { font-size: 0.95rem; font-weight: 700; }
+    .required-mark { color: var(--danger); }
+
+    .image-preview-box {
+      position: relative;
+      width: 100%;
+      height: 196px;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+    .image-preview-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .image-clear-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preview-placeholder-svg { width: 52px; height: 52px; fill: currentColor; }
+    .preview-placeholder-text { font-size: 0.88rem; font-weight: 600; }
+
+    .photo-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .text-input {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-size: 1rem;
+    }
+    .text-input:focus { outline: none; border-color: var(--primary); }
+    .text-input.invalid { border-color: var(--danger); }
+    .text-area { resize: vertical; min-height: 84px; }
+    .field-error { margin: 0; font-size: 0.84rem; color: var(--danger); font-weight: 600; }
+
+    .radio-group { display: flex; flex-direction: column; gap: 8px; }
+    .radio-card {
+      min-height: 54px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+    .radio-card.selected { border-width: 2px; }
+    .radio-card input[type="radio"] { width: 22px; height: 22px; accent-color: var(--primary); }
+
+    .checkbox-card {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .checkbox-card-text { display: flex; flex-direction: column; gap: 2px; }
+    .checkbox-card-text small { font-size: 0.8rem; color: var(--text-muted); }
+    .form-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 22px 20px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+    .modal-title { margin: 0 0 10px; font-size: 1.12rem; font-weight: 700; }
+    .modal-message { margin: 0 0 20px; font-size: 0.92rem; color: var(--text-muted); white-space: pre-line; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 14px);
+      background: #232722;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      z-index: 35;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <section id="view-cart" class="tab-view active" aria-label="買い物かご">
+      <header class="top-bar">
+        <div class="top-bar-title-group">
+          <h1 class="top-bar-title">買い物かご</h1>
+          <p id="cart-subtitle" class="top-bar-subtitle">読み込み中...</p>
+        </div>
+      </header>
+      <div id="cart-controls" class="sticky-controls">
+        <div class="clear-action-wrap">
+          <button id="btn-clear-purchased" type="button" class="btn btn-primary btn-full" disabled>
+            <span aria-hidden="true">✓</span>
+            <span id="clear-purchased-label">購入済みをリストから消去（買い物完了）</span>
+          </button>
+        </div>
+        <div id="cart-filter-row" class="chip-row" role="group" aria-label="カテゴリー絞り込み"></div>
+      </div>
+      <main id="cart-content" class="scroll-content"></main>
+    </section>
+
+    <section id="view-catalog" class="tab-view" aria-label="登録商品リスト" hidden>
+      <header class="top-bar">
+        <div class="top-bar-title-group">
+          <h1 class="top-bar-title">登録商品リスト</h1>
+          <p class="top-bar-subtitle">タップで編集・ボタンで買い物かごに追加</p>
+        </div>
+      </header>
+      <div id="catalog-tab-row" class="category-tabs" role="tablist" aria-label="カテゴリータブ"></div>
+      <main id="catalog-content" class="scroll-content catalog-scroll"></main>
+      <button id="fab-add-product" type="button" class="fab" aria-label="新規商品登録">
+        <span class="fab-plus" aria-hidden="true">＋</span>
+        <span>新規商品登録</span>
+      </button>
+    </section>
+
+    <nav class="bottom-nav" aria-label="メインメニュー">
+      <button id="nav-tab-cart" type="button" class="nav-item active" data-tab="cart" aria-current="page">
+        <span class="nav-icon-wrap">
+          <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 14.37 5.48 16 7 16h12v-2H7.42c-.14 0-.25-.11-.26-.25z"/></svg>
+          <span id="cart-badge" class="nav-badge" hidden>0</span>
+        </span>
+        <span class="nav-label">買い物かご</span>
+      </button>
+      <button id="nav-tab-catalog" type="button" class="nav-item" data-tab="catalog">
+        <span class="nav-icon-wrap">
+          <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z"/></svg>
+        </span>
+        <span class="nav-label">登録商品</span>
+      </button>
+    </nav>
+
+    <section id="view-edit" class="edit-overlay" aria-label="商品登録・編集" hidden>
+      <header class="top-bar edit-top-bar">
+        <button id="btn-edit-back" type="button" class="icon-btn" aria-label="戻る">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <h2 id="edit-screen-title" class="top-bar-title">新規商品登録</h2>
+        <button id="btn-edit-delete-top" type="button" class="icon-btn icon-btn-danger" aria-label="商品を削除" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+      </header>
+
+      <form id="product-form" class="edit-form" novalidate>
+        <div class="form-section">
+          <label class="section-label">商品画像</label>
+          <div id="edit-image-preview" class="image-preview-box"></div>
+          <input id="input-camera" type="file" accept="image/*" capture="environment" hidden />
+          <input id="input-gallery" type="file" accept="image/*" hidden />
+          <div class="photo-btn-row">
+            <button id="btn-take-photo" type="button" class="btn btn-tonal">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+              <span>カメラで撮影</span>
+            </button>
+            <button id="btn-pick-gallery" type="button" class="btn btn-tonal">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4 2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z"/></svg>
+              <span>アルバムから選択</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label for="input-name" class="section-label">商品名 <span class="required-mark">*</span></label>
+          <input id="input-name" type="text" class="text-input" placeholder="例：トイレットペーパー" autocomplete="off" required />
+          <p id="error-name" class="field-error" hidden>商品名を入力してください</p>
+        </div>
+
+        <div class="form-section">
+          <label for="input-memo" class="section-label">仕様・メモ（任意）</label>
+          <textarea id="input-memo" class="text-input text-area" rows="3" placeholder="例：詰め替え用 2個、いつもの緑のボトル"></textarea>
+        </div>
+
+        <div class="form-section">
+          <span class="section-label">カテゴリー</span>
+          <div id="edit-category-group" class="radio-group" role="radiogroup" aria-label="カテゴリー選択"></div>
+        </div>
+
+        <label class="checkbox-card" for="input-in-cart">
+          <input id="input-in-cart" type="checkbox" class="large-checkbox" checked />
+          <span class="checkbox-card-text">
+            <strong id="label-in-cart-title">登録と同時に買い物かごに入れる</strong>
+            <small>チェックを入れると買い物かごタブに表示されます</small>
+          </span>
+        </label>
+
+        <div class="form-actions">
+          <button id="btn-save-product" type="submit" class="btn btn-primary btn-lg btn-full">
+            <span id="btn-save-label">保存する</span>
+          </button>
+          <button id="btn-delete-product" type="button" class="btn btn-danger-outline btn-full" hidden>
+            この商品を削除
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal-card">
+        <h3 id="modal-title" class="modal-title"></h3>
+        <p id="modal-message" class="modal-message"></p>
+        <div class="modal-actions">
+          <button id="modal-cancel" type="button" class="btn btn-ghost">キャンセル</button>
+          <button id="modal-confirm" type="button" class="btn btn-primary">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script>
+    (function () {
+      const CATEGORIES = [
+        { id: 'DAILY_NECESSITIES', label: '日用品', sortOrder: 0 },
+        { id: 'CLEANING', label: '掃除', sortOrder: 1 },
+        { id: 'KITCHEN', label: '台所品', sortOrder: 2 }
+      ];
+
+      function getCategoryMeta(categoryId) {
+        return CATEGORIES.find((c) => c.id === categoryId) || CATEGORIES[0];
+      }
+
+      const DB_NAME = 'shopping_stock_db';
+      const DB_VERSION = 1;
+      const STORE_PRODUCTS = 'products';
+      const STORE_META = 'meta';
+      let dbPromise = null;
+
+      function openDatabase() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_PRODUCTS)) {
+              const store = db.createObjectStore(STORE_PRODUCTS, { keyPath: 'id', autoIncrement: true });
+              store.createIndex('category', 'category', { unique: false });
+              store.createIndex('inCart', 'inCart', { unique: false });
+            }
+            if (!db.objectStoreNames.contains(STORE_META)) {
+              db.createObjectStore(STORE_META, { keyPath: 'key' });
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return dbPromise;
+      }
+
+      function reqToPromise(request) {
+        return new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function initDatabase() {
+        const db = await openDatabase();
+        const seeded = await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_META, 'readonly');
+          const req = tx.objectStore(STORE_META).get('seeded');
+          req.onsuccess = () => resolve(Boolean(req.result && req.result.value));
+          req.onerror = () => reject(req.error);
+        });
+        if (seeded) return;
+
+        const now = Date.now();
+        const sampleProducts = [
+          { name: 'トイレットペーパー', memo: 'ダブル 12ロール・香りなし', category: 'DAILY_NECESSITIES', imageDataUrl: null, inCart: true, isPurchased: false, updatedAt: now },
+          { name: 'お風呂用洗剤', memo: '詰め替え用 2個・いつもの緑のボトル', category: 'CLEANING', imageDataUrl: null, inCart: true, isPurchased: false, updatedAt: now - 1000 },
+          { name: '食器用スポンジ', memo: '3個パック・泡立ちタイプ', category: 'KITCHEN', imageDataUrl: null, inCart: false, isPurchased: false, updatedAt: now - 2000 }
+        ];
+
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_PRODUCTS, STORE_META], 'readwrite');
+          const productStore = tx.objectStore(STORE_PRODUCTS);
+          for (const item of sampleProducts) productStore.add(item);
+          tx.objectStore(STORE_META).put({ key: 'seeded', value: true });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function getAllProducts() {
+        const db = await openDatabase();
+        const tx = db.transaction(STORE_PRODUCTS, 'readonly');
+        const items = await reqToPromise(tx.objectStore(STORE_PRODUCTS).getAll());
+        return items.sort((a, b) => (b.updatedAt - a.updatedAt) || (b.id - a.id));
+      }
+
+      async function getProductById(id) {
+        const db = await openDatabase();
+        const tx = db.transaction(STORE_PRODUCTS, 'readonly');
+        return reqToPromise(tx.objectStore(STORE_PRODUCTS).get(Number(id)));
+      }
+
+      async function saveProduct(product) {
+        const db = await openDatabase();
+        const record = {
+          name: product.name.trim(),
+          memo: (product.memo || '').trim(),
+          category: product.category,
+          imageDataUrl: product.imageDataUrl || null,
+          inCart: Boolean(product.inCart),
+          isPurchased: product.inCart ? Boolean(product.isPurchased) : false,
+          updatedAt: Date.now()
+        };
+        if (product.id != null) record.id = Number(product.id);
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_PRODUCTS, 'readwrite');
+          const req = tx.objectStore(STORE_PRODUCTS).put(record);
+          let savedId = record.id;
+          req.onsuccess = () => { savedId = req.result; };
+          tx.oncomplete = () => resolve(savedId);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteProduct(id) {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_PRODUCTS, 'readwrite');
+          tx.objectStore(STORE_PRODUCTS).delete(Number(id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function setInCart(id, inCart) {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_PRODUCTS, 'readwrite');
+          const store = tx.objectStore(STORE_PRODUCTS);
+          const getReq = store.get(Number(id));
+          getReq.onsuccess = () => {
+            const item = getReq.result;
+            if (!item) return;
+            item.inCart = Boolean(inCart);
+            item.isPurchased = false;
+            item.updatedAt = Date.now();
+            store.put(item);
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function setPurchased(id, isPurchased) {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_PRODUCTS, 'readwrite');
+          const store = tx.objectStore(STORE_PRODUCTS);
+          const getReq = store.get(Number(id));
+          getReq.onsuccess = () => {
+            const item = getReq.result;
+            if (!item) return;
+            item.isPurchased = Boolean(isPurchased);
+            item.updatedAt = Date.now();
+            store.put(item);
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function clearPurchasedFromCart() {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_PRODUCTS, 'readwrite');
+          const store = tx.objectStore(STORE_PRODUCTS);
+          const getAllReq = store.getAll();
+          let clearedCount = 0;
+          getAllReq.onsuccess = () => {
+            const items = getAllReq.result || [];
+            const now = Date.now();
+            for (const item of items) {
+              if (item.inCart && item.isPurchased) {
+                item.inCart = false;
+                item.isPurchased = false;
+                item.updatedAt = now;
+                store.put(item);
+                clearedCount += 1;
+              }
+            }
+          };
+          tx.oncomplete = () => resolve(clearedCount);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function compressImageFile(file, maxDimension = 800, quality = 0.82) {
+        if (!file) return null;
+        const drawToDataUrl = (source, width, height) => {
+          const longest = Math.max(width, height);
+          const scale = longest > maxDimension ? maxDimension / longest : 1;
+          const targetW = Math.max(1, Math.round(width * scale));
+          const targetH = Math.max(1, Math.round(height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          canvas.getContext('2d').drawImage(source, 0, 0, targetW, targetH);
+          return canvas.toDataURL('image/jpeg', quality);
+        };
+        if (typeof createImageBitmap === 'function') {
+          try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            const dataUrl = drawToDataUrl(bitmap, bitmap.width, bitmap.height);
+            bitmap.close();
+            return dataUrl;
+          } catch (_) {}
+        }
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              try { resolve(drawToDataUrl(img, img.naturalWidth, img.naturalHeight)); }
+              catch (err) { reject(err); }
+            };
+            img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+            img.src = reader.result;
+          };
+          reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const CATEGORY_ICON_SVG = {
+        DAILY_NECESSITIES: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z"/></svg>',
+        CLEANING: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11h-1V3c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v8H8c-2.76 0-5 2.24-5 5v7h18v-7c0-2.76-2.24-5-5-5zm3 10h-2v-3c0-.55-.45-1-1-1s-1 .45-1 1v3h-2v-3c0-.55-.45-1-1-1s-1 .45-1 1v3H9v-3c0-.55-.45-1-1-1s-1 .45-1 1v3H5v-5c0-1.65 1.35-3 3-3h8c1.65 0 3 1.35 3 3v5z"/></svg>',
+        KITCHEN: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2.01 6 2c-1.1 0-2 .89-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.11-.9-1.99-2-1.99zM18 20H6v-9.02h12V20zm0-11H6V4h12v5zM8 5h2v3H8zm0 7h2v5H8z"/></svg>'
+      };
+
+      const state = {
+        activeTab: 'cart',
+        cartCategoryFilter: null,
+        catalogCategoryFilter: null,
+        products: [],
+        editingProduct: null,
+        editImageDataUrl: null,
+        editCategory: 'DAILY_NECESSITIES'
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const viewCart = $('view-cart');
+      const viewCatalog = $('view-catalog');
+      const viewEdit = $('view-edit');
+      const cartSubtitle = $('cart-subtitle');
+      const cartControls = $('cart-controls');
+      const btnClearPurchased = $('btn-clear-purchased');
+      const clearPurchasedLabel = $('clear-purchased-label');
+      const cartFilterRow = $('cart-filter-row');
+      const cartContent = $('cart-content');
+      const cartBadge = $('cart-badge');
+      const catalogTabRow = $('catalog-tab-row');
+      const catalogContent = $('catalog-content');
+      const fabAddProduct = $('fab-add-product');
+      const navTabCart = $('nav-tab-cart');
+      const navTabCatalog = $('nav-tab-catalog');
+      const editScreenTitle = $('edit-screen-title');
+      const btnEditBack = $('btn-edit-back');
+      const btnEditDeleteTop = $('btn-edit-delete-top');
+      const productForm = $('product-form');
+      const editImagePreview = $('edit-image-preview');
+      const inputCamera = $('input-camera');
+      const inputGallery = $('input-gallery');
+      const btnTakePhoto = $('btn-take-photo');
+      const btnPickGallery = $('btn-pick-gallery');
+      const inputName = $('input-name');
+      const errorName = $('error-name');
+      const inputMemo = $('input-memo');
+      const editCategoryGroup = $('edit-category-group');
+      const inputInCart = $('input-in-cart');
+      const labelInCartTitle = $('label-in-cart-title');
+      const btnSaveLabel = $('btn-save-label');
+      const btnDeleteProduct = $('btn-delete-product');
+      const confirmModal = $('confirm-modal');
+      const modalTitle = $('modal-title');
+      const modalMessage = $('modal-message');
+      const modalCancel = $('modal-cancel');
+      const modalConfirm = $('modal-confirm');
+      const toastEl = $('toast');
+
+      let toastTimer = null;
+      let pendingModalAction = null;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2400);
+      }
+
+      function openConfirmModal({ title, message, confirmText, isDanger = false, onConfirm }) {
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalConfirm.textContent = confirmText;
+        modalConfirm.className = isDanger ? 'btn btn-danger' : 'btn btn-primary';
+        pendingModalAction = onConfirm;
+        confirmModal.hidden = false;
+      }
+
+      function closeConfirmModal() {
+        confirmModal.hidden = true;
+        pendingModalAction = null;
+      }
+
+      function createThumbElement(product) {
+        const box = document.createElement('div');
+        box.className = 'thumb-box cat-' + product.category;
+        if (product.imageDataUrl) {
+          const img = document.createElement('img');
+          img.src = product.imageDataUrl;
+          img.alt = product.name;
+          box.appendChild(img);
+        } else {
+          box.innerHTML = CATEGORY_ICON_SVG[product.category].replace('<svg ', '<svg class="thumb-svg" ');
+        }
+        return box;
+      }
+
+      function createCategoryBadge(categoryId) {
+        const meta = getCategoryMeta(categoryId);
+        const badge = document.createElement('span');
+        badge.className = 'category-badge cat-' + meta.id;
+        badge.innerHTML = CATEGORY_ICON_SVG[meta.id];
+        const text = document.createElement('span');
+        text.textContent = meta.label;
+        badge.appendChild(text);
+        return badge;
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const isCart = tab === 'cart';
+        viewCart.hidden = !isCart;
+        viewCatalog.hidden = isCart;
+        navTabCart.classList.toggle('active', isCart);
+        navTabCatalog.classList.toggle('active', !isCart);
+      }
+
+      async function refreshProducts() {
+        state.products = await getAllProducts();
+        renderCart();
+        renderCatalog();
+      }
+
+      function renderCart() {
+        const cartItems = state.products.filter((p) => p.inCart);
+        const unpurchasedCount = cartItems.filter((p) => !p.isPurchased).length;
+        const purchasedCount = cartItems.filter((p) => p.isPurchased).length;
+
+        cartBadge.textContent = String(unpurchasedCount);
+        cartBadge.hidden = unpurchasedCount === 0;
+        cartSubtitle.textContent = cartItems.length === 0
+          ? '買う予定の商品はありません'
+          : `残り ${unpurchasedCount} 点・購入済み ${purchasedCount} 点`;
+
+        cartControls.hidden = cartItems.length === 0;
+        btnClearPurchased.disabled = purchasedCount === 0;
+        clearPurchasedLabel.textContent = purchasedCount > 0
+          ? `購入済みをリストから消去（${purchasedCount}件）`
+          : '購入済みをリストから消去（買い物完了）';
+
+        cartFilterRow.innerHTML = '';
+        const chipConfigs = [{ id: null, label: 'すべて' }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.label }))];
+        for (const chipCfg of chipConfigs) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (state.cartCategoryFilter === chipCfg.id ? ' selected' : '');
+          if (chipCfg.id) btn.innerHTML = CATEGORY_ICON_SVG[chipCfg.id];
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = chipCfg.label;
+          btn.appendChild(labelSpan);
+          btn.addEventListener('click', () => { state.cartCategoryFilter = chipCfg.id; renderCart(); });
+          cartFilterRow.appendChild(btn);
+        }
+
+        cartContent.innerHTML = '';
+        if (cartItems.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = '<svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 14.37 5.48 16 7 16h12v-2H7.42c-.14 0-.25-.11-.26-.25z"/></svg><p class="empty-title">買い物かごは空です</p><p class="empty-desc">「登録商品リスト」から買う予定の商品を追加してください。</p>';
+          const goBtn = document.createElement('button');
+          goBtn.type = 'button';
+          goBtn.className = 'btn btn-primary';
+          goBtn.textContent = '登録商品リストを見る';
+          goBtn.addEventListener('click', () => switchTab('catalog'));
+          empty.appendChild(goBtn);
+          cartContent.appendChild(empty);
+          return;
+        }
+
+        const filtered = state.cartCategoryFilter
+          ? cartItems.filter((p) => p.category === state.cartCategoryFilter)
+          : cartItems;
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          const title = document.createElement('p');
+          title.className = 'empty-title';
+          title.textContent = `「${getCategoryMeta(state.cartCategoryFilter).label}」に買う予定の商品はありません`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-outline';
+          btn.textContent = 'すべてのカテゴリーを表示';
+          btn.addEventListener('click', () => { state.cartCategoryFilter = null; renderCart(); });
+          empty.append(title, btn);
+          cartContent.appendChild(empty);
+          return;
+        }
+
+        const unpurchased = filtered.filter((p) => !p.isPurchased);
+        for (const cat of CATEGORIES) {
+          const itemsInCat = unpurchased.filter((p) => p.category === cat.id);
+          if (itemsInCat.length === 0) continue;
+          const header = document.createElement('div');
+          header.className = 'section-header';
+          const iconPill = document.createElement('span');
+          iconPill.className = 'section-icon-pill cat-' + cat.id;
+          iconPill.innerHTML = CATEGORY_ICON_SVG[cat.id];
+          const h2 = document.createElement('h2');
+          h2.className = 'section-title';
+          h2.textContent = cat.label;
+          const count = document.createElement('span');
+          count.className = 'section-count';
+          count.textContent = `${itemsInCat.length}点`;
+          header.append(iconPill, h2, count);
+          cartContent.appendChild(header);
+          for (const product of itemsInCat) cartContent.appendChild(createCartCard(product, false));
+        }
+
+        const purchased = filtered.filter((p) => p.isPurchased);
+        if (purchased.length > 0) {
+          const header = document.createElement('div');
+          header.className = 'section-header purchased-divider';
+          const h2 = document.createElement('h2');
+          h2.className = 'section-title';
+          h2.textContent = `購入済み（${purchased.length}件）`;
+          header.appendChild(h2);
+          cartContent.appendChild(header);
+          for (const product of purchased) cartContent.appendChild(createCartCard(product, true));
+        }
+      }
+
+      function createCartCard(product, showCategoryBadge) {
+        const card = document.createElement('article');
+        card.className = 'product-card cart-card' + (product.isPurchased ? ' purchased' : '');
+        const thumb = createThumbElement(product);
+        const info = document.createElement('div');
+        info.className = 'product-info';
+        if (showCategoryBadge) info.appendChild(createCategoryBadge(product.category));
+        const nameEl = document.createElement('p');
+        nameEl.className = 'product-name';
+        nameEl.textContent = product.name;
+        info.appendChild(nameEl);
+        if (product.memo) {
+          const memoEl = document.createElement('p');
+          memoEl.className = 'product-memo';
+          memoEl.textContent = product.memo;
+          info.appendChild(memoEl);
+        }
+        const checkWrap = document.createElement('div');
+        checkWrap.className = 'check-target';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'large-checkbox';
+        checkbox.checked = Boolean(product.isPurchased);
+        checkbox.addEventListener('click', (e) => e.stopPropagation());
+        checkbox.addEventListener('change', async () => {
+          await setPurchased(product.id, checkbox.checked);
+          await refreshProducts();
+        });
+        checkWrap.appendChild(checkbox);
+        card.addEventListener('click', async () => {
+          await setPurchased(product.id, !product.isPurchased);
+          await refreshProducts();
+        });
+        card.append(thumb, info, checkWrap);
+        return card;
+      }
+
+      function renderCatalog() {
+        catalogTabRow.innerHTML = '';
+        const tabConfigs = [{ id: null, label: 'すべて' }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.label }))];
+        for (const tabCfg of tabConfigs) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = state.catalogCategoryFilter === tabCfg.id;
+          btn.className = 'cat-tab' + (isActive ? ' active' : '');
+          btn.textContent = tabCfg.label;
+          btn.addEventListener('click', () => { state.catalogCategoryFilter = tabCfg.id; renderCatalog(); });
+          catalogTabRow.appendChild(btn);
+        }
+
+        catalogContent.innerHTML = '';
+        const filtered = state.catalogCategoryFilter
+          ? state.products.filter((p) => p.category === state.catalogCategoryFilter)
+          : state.products;
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          const title = document.createElement('p');
+          title.className = 'empty-title';
+          title.textContent = state.catalogCategoryFilter
+            ? `「${getCategoryMeta(state.catalogCategoryFilter).label}」の登録商品はありません`
+            : '登録されている商品がありません';
+          const desc = document.createElement('p');
+          desc.className = 'empty-desc';
+          desc.textContent = '右下の「＋ 新規商品登録」からよく買う商品を登録しましょう。';
+          empty.append(title, desc);
+          catalogContent.appendChild(empty);
+          return;
+        }
+
+        for (const product of filtered) {
+          const card = document.createElement('article');
+          card.className = 'product-card catalog-card' + (product.inCart ? ' in-cart' : '');
+          const top = document.createElement('div');
+          top.className = 'catalog-card-top';
+          top.addEventListener('click', () => openEditScreen(product.id));
+          const thumb = createThumbElement(product);
+          const info = document.createElement('div');
+          info.className = 'product-info';
+          const metaRow = document.createElement('div');
+          metaRow.className = 'catalog-card-meta';
+          metaRow.appendChild(createCategoryBadge(product.category));
+          metaRow.insertAdjacentHTML('beforeend', '<svg class="edit-hint-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>');
+          const nameEl = document.createElement('p');
+          nameEl.className = 'product-name';
+          nameEl.textContent = product.name;
+          info.append(metaRow, nameEl);
+          if (product.memo) {
+            const memoEl = document.createElement('p');
+            memoEl.className = 'product-memo';
+            memoEl.textContent = product.memo;
+            info.appendChild(memoEl);
+          }
+          top.append(thumb, info);
+
+          const cartBtn = document.createElement('button');
+          cartBtn.type = 'button';
+          if (product.inCart) {
+            cartBtn.className = 'btn btn-tonal btn-full';
+            cartBtn.textContent = '✓ かごに追加済み';
+          } else {
+            cartBtn.className = 'btn btn-primary btn-full';
+            cartBtn.textContent = '＋ 買い物かごに入れる';
+          }
+          cartBtn.addEventListener('click', async () => {
+            const nextInCart = !product.inCart;
+            await setInCart(product.id, nextInCart);
+            await refreshProducts();
+            showToast(nextInCart ? `「${product.name}」を買い物かごに入れました` : `「${product.name}」を買い物かごから外しました`);
+          });
+          card.append(top, cartBtn);
+          catalogContent.appendChild(card);
+        }
+      }
+
+      async function openEditScreen(productId = null) {
+        const loaded = productId != null ? await getProductById(productId) : null;
+        state.editingProduct = loaded;
+        state.editImageDataUrl = loaded ? loaded.imageDataUrl : null;
+        state.editCategory = loaded ? loaded.category : (state.catalogCategoryFilter || 'DAILY_NECESSITIES');
+
+        editScreenTitle.textContent = loaded ? '商品の編集' : '新規商品登録';
+        btnEditDeleteTop.hidden = !loaded;
+        btnDeleteProduct.hidden = !loaded;
+        btnSaveLabel.textContent = loaded ? '変更を保存' : '保存する';
+        labelInCartTitle.textContent = loaded ? '買い物かごに入れる' : '登録と同時に買い物かごに入れる';
+
+        inputName.value = loaded ? loaded.name : '';
+        inputName.classList.remove('invalid');
+        errorName.hidden = true;
+        inputMemo.value = loaded ? loaded.memo : '';
+        inputInCart.checked = loaded ? Boolean(loaded.inCart) : true;
+        inputCamera.value = '';
+        inputGallery.value = '';
+
+        renderEditCategoryRadios();
+        renderEditImagePreview();
+        viewEdit.hidden = false;
+      }
+
+      function closeEditScreen() {
+        viewEdit.hidden = true;
+        state.editingProduct = null;
+      }
+
+      function renderEditImagePreview() {
+        editImagePreview.className = 'image-preview-box cat-' + state.editCategory;
+        editImagePreview.innerHTML = '';
+        if (state.editImageDataUrl) {
+          const img = document.createElement('img');
+          img.src = state.editImageDataUrl;
+          img.alt = '商品画像プレビュー';
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'image-clear-btn';
+          clearBtn.textContent = '×';
+          clearBtn.addEventListener('click', () => { state.editImageDataUrl = null; renderEditImagePreview(); });
+          editImagePreview.append(img, clearBtn);
+        } else {
+          editImagePreview.innerHTML = CATEGORY_ICON_SVG[state.editCategory].replace('<svg ', '<svg class="preview-placeholder-svg" ');
+          const hint = document.createElement('span');
+          hint.className = 'preview-placeholder-text';
+          hint.textContent = '画像未登録（撮影または選択できます）';
+          editImagePreview.appendChild(hint);
+        }
+      }
+
+      function renderEditCategoryRadios() {
+        editCategoryGroup.innerHTML = '';
+        for (const cat of CATEGORIES) {
+          const isSelected = state.editCategory === cat.id;
+          const label = document.createElement('label');
+          label.className = 'radio-card' + (isSelected ? ' selected cat-' + cat.id : '');
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'product-category';
+          radio.value = cat.id;
+          radio.checked = isSelected;
+          radio.addEventListener('change', () => {
+            state.editCategory = cat.id;
+            renderEditCategoryRadios();
+            if (!state.editImageDataUrl) renderEditImagePreview();
+          });
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'section-icon-pill cat-' + cat.id;
+          iconSpan.innerHTML = CATEGORY_ICON_SVG[cat.id];
+          const text = document.createElement('span');
+          text.textContent = cat.label;
+          label.append(radio, iconSpan, text);
+          editCategoryGroup.appendChild(label);
+        }
+      }
+
+      async function handleImageSelected(file) {
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageFile(file);
+          if (dataUrl) { state.editImageDataUrl = dataUrl; renderEditImagePreview(); }
+        } catch (_) {
+          showToast('画像の読み込みに失敗しました');
+        }
+      }
+
+      function requestDeleteCurrentProduct() {
+        const target = state.editingProduct;
+        if (!target) return;
+        openConfirmModal({
+          title: '商品を削除しますか？',
+          message: `「${target.name}」を登録商品リストから完全に削除します。\nこの操作は元に戻せません。`,
+          confirmText: '削除する',
+          isDanger: true,
+          onConfirm: async () => {
+            await deleteProduct(target.id);
+            closeEditScreen();
+            await refreshProducts();
+            showToast(`「${target.name}」を削除しました`);
+          }
+        });
+      }
+
+      navTabCart.addEventListener('click', () => switchTab('cart'));
+      navTabCatalog.addEventListener('click', () => switchTab('catalog'));
+      fabAddProduct.addEventListener('click', () => openEditScreen(null));
+      btnEditBack.addEventListener('click', closeEditScreen);
+      btnEditDeleteTop.addEventListener('click', requestDeleteCurrentProduct);
+      btnDeleteProduct.addEventListener('click', requestDeleteCurrentProduct);
+      btnTakePhoto.addEventListener('click', () => inputCamera.click());
+      btnPickGallery.addEventListener('click', () => inputGallery.click());
+      inputCamera.addEventListener('change', async (e) => { await handleImageSelected(e.target.files && e.target.files[0]); inputCamera.value = ''; });
+      inputGallery.addEventListener('change', async (e) => { await handleImageSelected(e.target.files && e.target.files[0]); inputGallery.value = ''; });
+      inputName.addEventListener('input', () => { if (inputName.value.trim()) { inputName.classList.remove('invalid'); errorName.hidden = true; } });
+
+      productForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const trimmedName = inputName.value.trim();
+        if (!trimmedName) {
+          inputName.classList.add('invalid');
+          errorName.hidden = false;
+          inputName.focus();
+          return;
+        }
+        const existing = state.editingProduct;
+        const inCart = inputInCart.checked;
+        await saveProduct({
+          id: existing ? existing.id : undefined,
+          name: trimmedName,
+          memo: inputMemo.value.trim(),
+          category: state.editCategory,
+          imageDataUrl: state.editImageDataUrl,
+          inCart,
+          isPurchased: existing && existing.inCart && inCart ? existing.isPurchased : false
+        });
+        closeEditScreen();
+        await refreshProducts();
+        showToast(existing ? '商品情報を更新しました' : `「${trimmedName}」を登録しました`);
+      });
+
+      btnClearPurchased.addEventListener('click', () => {
+        const purchasedCount = state.products.filter((p) => p.inCart && p.isPurchased).length;
+        if (purchasedCount === 0) return;
+        openConfirmModal({
+          title: '買い物を完了しますか？',
+          message: `購入済みの ${purchasedCount} 件を買い物かごから消去します。\n※ 登録商品リストの商品データはそのまま残ります。`,
+          confirmText: '消去する',
+          isDanger: false,
+          onConfirm: async () => {
+            const cleared = await clearPurchasedFromCart();
+            await refreshProducts();
+            showToast(`購入済みの ${cleared} 件を買い物かごから消去しました`);
+          }
+        });
+      });
+
+      modalCancel.addEventListener('click', closeConfirmModal);
+      confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirmModal(); });
+      modalConfirm.addEventListener('click', async () => {
+        const action = pendingModalAction;
+        closeConfirmModal();
+        if (action) await action();
+      });
+
+      (async () => {
+        try {
+          await initDatabase();
+          await refreshProducts();
+        } catch (err) {
+          cartSubtitle.textContent = 'データの読み込みに失敗しました';
+          console.error(err);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
